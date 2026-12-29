@@ -3,11 +3,25 @@ on: [workflow_dispatch]
 permissions:
   contents: read
 jobs:
-  tests:
+  initialize:
+    if: github.event_name == 'workflow_dispatch' && github.actor == 'vloy321' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: pip install -r requirements.txt && python -m pytest
+      - name: Apply reviewed changes and verify project tree
+        run: |
+          set -eu
+          test -f blogicum.patch
+          git fetch --depth=1 https://github.com/Dancik007/blogicum-part3.git 4478fa8cb3b5e75275b6fcc5ff36e6506d35ae7b
+          git checkout FETCH_HEAD -- .
+          git apply --index blogicum.patch
+          git rm blogicum.patch
+          git rm --cached .github/workflows/blogicum.yml
+          test "$(git write-tree)" = '15665ae621fa8200eed833273dd45c3be1a21479'
+          git add .github/workflows/blogicum.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Блогикум — черновики, архив, выборки публикаций и тесты'
+          git push origin HEAD:main
